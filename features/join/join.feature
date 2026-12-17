@@ -15,12 +15,12 @@ Feature: Join the Circle
   @regression @prod-safe
   Scenario: JOIN-002 The two passwords must match
     When I fill in the Join form with:
-      | Name             | QA Visitor                 |
-      | Email            | admin+e2e-join@nuvcircle.com |
-      | Phone            | 090-0000-0000              |
-      | Password         | chai-and-books-1           |
-      | Confirm password | chai-and-books-2           |
-      | City             | Yokohama                   |
+      | Name             | QA Visitor                            |
+      | Email            | bookandchai.circle+e2e-join@gmail.com |
+      | Phone            | 090-0000-0000                         |
+      | Password         | chai-and-books-1                      |
+      | Confirm password | chai-and-books-2                      |
+      | City             | Yokohama                              |
     And I send the Join form
     Then I see the Join error "The two passwords don't match."
     And no Member ID is issued
