@@ -1,0 +1,94 @@
+name: E2E
+
+# This repo's own runs (the app repo runs these tests itself before and after each
+# production deploy: see book-and-chai-web/.github/workflows/qa-e2e.yml):
+#   workflow_dispatch  run it by hand from the Actions tab
+#   schedule           nightly full run on the test site, all browsers
+#   push / pull_request  checks changes to the tests themselves
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [test, prod]
+        default: test
+      grep:
+        type: string
+        default: ""
+      projects:
+        type: string
+        default: chromium
+      label:
+        type: string
+        default: Manual run
+  schedule:
+    - cron: "0 17 * * *" # 02:00 Japan time
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      TARGET: ${{ inputs.target || 'test' }}
+      PROJECTS: ${{ github.event_name == 'schedule' && 'chromium pixel-7 iphone-15' || inputs.projects || 'chromium' }}
+      GREP: ${{ inputs.grep || '' }}
+      RUN_LABEL: ${{ inputs.label || (github.event_name == 'schedule' && 'Nightly') || (github.event_name == 'pull_request' && format('QA PR #{0}', github.event.number)) || 'QA repo push' }}
+    steps:
+      - name: Check out the tests
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install browsers
+        run: |
+          browsers="chromium"
+          case " $PROJECTS " in *iphone*) browsers="$browsers webkit";; esac
+          npx playwright install --with-deps $browsers
+
+      - name: Run the scenarios
+        run: |
+          npx bddgen
+          args=""
+          for p in $PROJECTS; do args="$args --project=$p"; done
+          if [ -n "$GREP" ]; then args="$args --grep $GREP"; fi
+          npx playwright test $args
+
+      - name: Site under test
+        if: always()
+        id: site
+        run: |
+          case "$TARGET" in prod) echo "url=https://bookandchai.com" >> "$GITHUB_OUTPUT";; *) echo "url=https://test.bookandchai.com" >> "$GITHUB_OUTPUT";; esac
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-${{ env.TARGET }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            test-results/
+          retention-days: 14
+
+      - name: Post to Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_QA_RUNS }}
+          SLACK_ALERTS_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '' || secrets.SLACK_WEBHOOK_ALERTS }}
+          SITE_URL: ${{ steps.site.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/slack-summary.mjs
