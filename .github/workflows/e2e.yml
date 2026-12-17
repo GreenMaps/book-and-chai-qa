@@ -40,7 +40,8 @@ jobs:
       TARGET: ${{ inputs.target || 'test' }}
       PROJECTS: ${{ github.event_name == 'schedule' && 'chromium pixel-7 iphone-15' || inputs.projects || 'chromium' }}
       GREP: ${{ inputs.grep || '' }}
-      RUN_LABEL: ${{ inputs.label || (github.event_name == 'schedule' && 'Nightly') || (github.event_name == 'pull_request' && format('QA PR #{0}', github.event.number)) || 'QA repo push' }}
+      # Quoted: an unquoted " #" would start a YAML comment and cut the expression off.
+      RUN_LABEL: "${{ inputs.label || (github.event_name == 'schedule' && 'Nightly') || (github.event_name == 'pull_request' && format('QA PR #{0}', github.event.number)) || 'QA repo push' }}"
     steps:
       - name: Check out the tests
         uses: actions/checkout@v7
