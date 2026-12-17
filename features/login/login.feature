@@ -16,6 +16,6 @@ Feature: Log in & Log out
   @regression
   Scenario: LOGIN-002 A wrong email and password is refused
     When I open Log in from the header
-    And I log in with email "admin+e2e-nobody@nuvcircle.com" and password "not-the-password-123"
+    And I log in with email "bookandchai.circle+e2e-nobody@gmail.com" and password "not-the-password-123"
     Then I see the login error "That email and password don't match. Try again, or use Forgot password."
     And I am still logged out
