@@ -88,8 +88,8 @@ jobs:
       - name: Post to Slack
         if: always()
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_QA_RUNS }}
-          SLACK_ALERTS_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '' || secrets.SLACK_WEBHOOK_ALERTS }}
+          # One webhook that posts to a personal Slack DM: every run, pass or fail. No channels.
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SITE_URL: ${{ steps.site.outputs.url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/slack-summary.mjs
