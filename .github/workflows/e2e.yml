@@ -40,7 +40,8 @@ jobs:
       TARGET: ${{ inputs.target || 'test' }}
       PROJECTS: ${{ github.event_name == 'schedule' && 'chromium pixel-7 iphone-15' || inputs.projects || 'chromium' }}
       GREP: ${{ inputs.grep || '' }}
-      RUN_LABEL: ${{ inputs.label || (github.event_name == 'schedule' && 'Nightly') || (github.event_name == 'pull_request' && format('QA PR #{0}', github.event.number)) || 'QA repo push' }}
+      # Quoted: an unquoted " #" would start a YAML comment and cut the expression off.
+      RUN_LABEL: "${{ inputs.label || (github.event_name == 'schedule' && 'Nightly') || (github.event_name == 'pull_request' && format('QA PR #{0}', github.event.number)) || 'QA repo push' }}"
     steps:
       - name: Check out the tests
         uses: actions/checkout@v7
@@ -87,8 +88,8 @@ jobs:
       - name: Post to Slack
         if: always()
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_QA_RUNS }}
-          SLACK_ALERTS_URL: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '' || secrets.SLACK_WEBHOOK_ALERTS }}
+          # One webhook that posts to a personal Slack DM: every run, pass or fail. No channels.
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SITE_URL: ${{ steps.site.outputs.url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/slack-summary.mjs

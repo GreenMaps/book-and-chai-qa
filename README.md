@@ -67,13 +67,12 @@ Every scenario title starts with its test case ID (`SHELF-004`), the same ID as 
 | Push or pull request here | Everything on the test site in Chromium |
 | By hand (Actions → E2E → Run workflow) | Your choice of site, tags and browsers |
 
-Each run uploads its HTML report and posts a summary to Slack **#bc-qa-runs**; failures outside
-this repo's own pushes also go to **#bc-alerts**.
+Each run uploads its HTML report and sends a summary, pass or fail, to a personal Slack DM
+(not a channel) through the incoming webhook in `SLACK_WEBHOOK_URL`.
 
 ### Secrets
 
 | Secret | Where | What |
 |---|---|---|
-| `SLACK_WEBHOOK_QA_RUNS` | this repo and the app repo | Incoming webhook for #bc-qa-runs |
-| `SLACK_WEBHOOK_ALERTS` | this repo and the app repo | Incoming webhook for #bc-alerts |
+| `SLACK_WEBHOOK_URL` | this repo | Incoming webhook that posts to your own Slack DM |
 | `QA_REPO_TOKEN` | the app repo | Fine-grained token from GreenMaps with *Contents: read* on this repo only, so the app repo's deploy can check out these tests |
